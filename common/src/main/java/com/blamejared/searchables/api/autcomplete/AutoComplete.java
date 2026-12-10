@@ -10,7 +10,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 import org.joml.Vector2d;
 
 import java.util.List;
@@ -114,7 +113,7 @@ public class AutoComplete<T> extends AbstractWidget implements Consumer<String> 
             return false;
         }
         if(isMouseOver(xpos, ypos) || this.editBox().isMouseOver(xpos, ypos)) {
-            displayOffset = (int) Mth.clamp(displayOffset - yDelta, 0, Math.max(this.suggestions.size() - maxSuggestions, 0));
+            displayOffset = (int) Math.clamp(displayOffset - yDelta, 0, Math.max(this.suggestions.size() - maxSuggestions, 0));
             lastMousePosition.set(0);
             return true;
         }
@@ -154,12 +153,12 @@ public class AutoComplete<T> extends AbstractWidget implements Consumer<String> 
     }
     
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor extractor, int mx, int my, float partial) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor extractor) {
         
         if(!editBox.isFocused()) {
             return;
         }
-        updateHoveringState(mx, my);
+        updateHoveringState(extractor.mouseX(), extractor.mouseY());
         for(int i = displayOffset; i < Math.min(displayOffset + maxSuggestions, suggestions.size()); i++) {
             CompletionSuggestion suggestion = suggestions.get(i);
             int minX = this.getX() + 2;
@@ -170,7 +169,7 @@ public class AutoComplete<T> extends AbstractWidget implements Consumer<String> 
             extractor.fill(this.getX(), minY, this.getX() + this.getWidth(), maxY, hovered ? 0xe0111111 : 0xe0000000);
             extractor.text(Minecraft.getInstance().font, suggestion.display(), minX, minY + 1, hovered ? ARGB.opaque(TextColor.YELLOW.getValue()) : 0xFFFFFFFF);
         }
-        this.lastMousePosition.set(mx, my);
+        this.lastMousePosition.set(extractor.mouseX(), extractor.mouseY());
     }
     
     private void updateHoveringState(double xpos, double ypos) {
@@ -228,13 +227,13 @@ public class AutoComplete<T> extends AbstractWidget implements Consumer<String> 
     
     private void offsetDisplay(int offset) {
         
-        offset = Mth.clamp(offset, 0, shownSuggestions() - 1);
+        offset = Math.clamp(offset, 0, shownSuggestions() - 1);
         final int halfSuggestions = Math.floorDiv(maxSuggestions, 2);
         int currentItem = this.displayOffset + offset;
         if(currentItem < this.displayOffset + halfSuggestions) {
             this.displayOffset = Math.max(currentItem - halfSuggestions, 0);
         } else if(currentItem > this.displayOffset + halfSuggestions) {
-            this.displayOffset = Math.min(currentItem - halfSuggestions, Math.max(this.suggestions.size() - maxSuggestions, 0));
+            this.displayOffset = Math.clamp(this.suggestions.size() - maxSuggestions, 0, currentItem - halfSuggestions);
         }
         this.selectedIndex = currentItem - this.displayOffset;
     }
